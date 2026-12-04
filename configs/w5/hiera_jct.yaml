@@ -1,0 +1,47 @@
+# w3/hiera_alrx + junction channel (third output, discs of 2.5 m around the scorer-style junctions, labels fixed 2026-12-04), loss weights as w3/x_comb.
+# best.pt on the submission blend. No external data. Aims at TOPO (largest gap to the board).
+out_dir: ${HOTROAD_DATA}/runs/w5_hiera_jct_f0
+workers: 8
+data:
+  dir: ${HOTROAD_DATA}/zindi
+  folds: ${HOTROAD_DATA}/zindi/folds_spatial.csv
+  layout: ${HOTROAD_DATA}/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+  train_labels: ${HOTROAD_DATA}/zindi/Train_aligned_roads_x.csv
+targets:
+- w_m: 6.0
+- w_m: 2.0
+- kind: junction
+  r_m: 2.5
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: sam2_hiera_base_plus.fb_r896_2pt1
+  in_scale: 2.0
+  center: dblock
+  drop_path: 0.2
+optim:
+  epochs: 45
+  batch_size: 16
+  lr: 0.0003
+  encoder_lr_mult: 0.33
+  layer_decay: 0.9
+  no_decay_1d: true
+  wd: 0.05
+  warmup_steps: 700
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights:
+    - 0.065
+    - 0.935
+    thr: 0.3965
+    upscale: 1
+loss:
+  channel_weights:
+  - 0.5
+  - 0.5
+  - 0.25
+  normalise_channels: false

@@ -1,0 +1,39 @@
+# post_ctx_v1 + junction straightening (leaderboard-calibrated scorer: 0.5851 -> 0.5872 on the r1 5-fold context OOF).
+channel_weights:
+- 0.065
+- 0.935
+upscale: 1
+thr: 0.4
+thr_low: 0.0
+close_px: 0.8526
+min_area_px: 4.0
+pad_px: 3
+spur_m: 4.2311
+merge_px: 2.5
+min_len_m: 40.0
+min_len_border_m: 0.8049
+bridge_m: 13.1382
+bridge_angle: 20.3374
+bridge_prob: 0.2957
+border_px: 8.962
+dir_px: 6.0
+smooth_px: 3.3672
+simplify_px: 0.1761
+gate_presence: 0.101
+tile_min_len_m: 12.4861
+rescue_thr: 0.0
+rescue_channel_weights:
+- 1.0
+- 0.0
+rescue_min_len_m: 8.0
+rescue_keep: 1
+rescue_presence: 0.0
+city_shift_m:
+  stellenbosch:
+  - 0.0
+  - 0.62
+ndigits: 2
+max_vertices: 4096
+junction_near_m: 5.0
+junction_far_m: 14.0
+junction_move_m: 6.0

@@ -1,0 +1,32 @@
+# Control: ConvNeXt-tiny, w1/base recipe unchanged (Dice + BCE + presence).
+# Wave 3 (graded probabilities / verified suggestions), fold 0. Written 2026-12-02; judge with a threshold sweep (pod/w3_job.sh), not one threshold.
+out_dir: ${HOTROAD_DATA}/runs/w3_x_ctl_f0
+workers: 8
+data:
+  dir: ${HOTROAD_DATA}/zindi
+  folds: ${HOTROAD_DATA}/zindi/folds_spatial.csv
+  layout: ${HOTROAD_DATA}/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+- w_m: 6.0
+- w_m: 2.0
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: convnext_tiny.fb_in22k_ft_in1k
+  in_scale: 1.0
+  center: dblock
+optim:
+  epochs: 30
+  batch_size: 16
+  lr: 0.0003
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights:
+    - 1.0
+    - 0.0
+    thr: 0.4
+    upscale: 1

@@ -1,0 +1,18 @@
+# Scheduler self-test: no tool is run, every step sleeps and writes placeholder files.
+#
+#   python pod/queue.py pod/selftest.yaml --fake --gpus 0,1 --per-gpu 2 --root /tmp/hotosm_selftest --code .
+#
+# Expect: two light jobs share a GPU, the heavy job waits for a whole one, `broken` fails in its ctx step
+# without stopping the others, `bestlast` scores only best.pt (best epoch = last epoch), and a second run
+# of the same command skips every finished job and trains `broken` again.
+prefix: t_
+defaults:
+  fold: 0
+  fake_seconds: 1.0
+jobs:
+  - {name: a,        cfg: configs/w1/base.yaml}
+  - {name: b,        cfg: configs/w1/base.yaml}
+  - {name: heavy,    cfg: configs/w1/ctx768.yaml, heavy: true, ctx_windows: [2, 3]}
+  - {name: broken,   cfg: configs/w1/base.yaml, fake_fail: ctx}
+  - {name: bestlast, cfg: configs/w1/base.yaml}
+  - {name: c,        cfg: configs/w1/base.yaml, fake_seconds: 0.3}

@@ -1,0 +1,36 @@
+# As hiera_bp_t at 4x input (1024 px inside the network, the size SAM 2 was trained at), batch 6, 24 epochs.
+# Hypothesis: the encoder was judged with the ConvNeXt-tiny recipe; with the fine-tuning recipe of its own family (layer-wise lr decay, decoupled weight decay 0.05, longer schedule, larger input) it does better.
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/w1_hiera_bp_t4_f0
+workers: 8
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv
+  layout: /Users/hongtaeyang/대회_data/HOTOSM/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+  - {w_m: 6.0}
+  - {w_m: 2.0}
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: sam2_hiera_base_plus.fb_r896_2pt1    # apache-2.0
+  in_scale: 4.0
+  center: dblock
+  drop_path: 0.2
+optim:
+  epochs: 24
+  batch_size: 6
+  lr: 2.0e-4
+  encoder_lr_mult: 0.33
+  layer_decay: 0.9
+  no_decay_1d: true
+  wd: 0.05
+  warmup_steps: 1000
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights: [1.0, 0.0]
+    thr: 0.4
+    upscale: 1

@@ -1,0 +1,38 @@
+# SAM 1 ViT-B (configs/w1/samvit_b_t.yaml, never run to the end before): third foundation encoder.
+# Wave 3 (graded probabilities / verified suggestions), fold 0. Written 2026-12-02; judge with a threshold sweep (pod/w3_job.sh), not one threshold.
+out_dir: ${HOTROAD_DATA}/runs/w3_samvit_b_t_f0
+workers: 8
+data:
+  dir: ${HOTROAD_DATA}/zindi
+  folds: ${HOTROAD_DATA}/zindi/folds_spatial.csv
+  layout: ${HOTROAD_DATA}/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+- w_m: 6.0
+- w_m: 2.0
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: samvit_base_patch16.sa1b
+  in_scale: 2.0
+  center: dblock
+  drop_path: 0.1
+optim:
+  epochs: 45
+  batch_size: 12
+  lr: 0.0003
+  encoder_lr_mult: 0.33
+  layer_decay: 0.8
+  no_decay_1d: true
+  wd: 0.05
+  warmup_steps: 900
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights:
+    - 1.0
+    - 0.0
+    thr: 0.4
+    upscale: 1

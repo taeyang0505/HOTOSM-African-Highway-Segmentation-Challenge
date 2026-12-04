@@ -1,0 +1,38 @@
+# w5/dinov2_l (fold-0 context 0.6336 with 256-px windows, best single model of wave 5) trained on ALL training tiles (fold -1): no validation, last.pt only. For the final submission; cannot be scored locally.
+out_dir: ${HOTROAD_DATA}/runs/w5_dinov2_l_all
+workers: 8
+data:
+  dir: ${HOTROAD_DATA}/zindi
+  folds: ${HOTROAD_DATA}/zindi/folds_spatial.csv
+  layout: ${HOTROAD_DATA}/eda/layout.csv
+  fold: -1
+  default_mpp: 0.2953
+  train_labels: ${HOTROAD_DATA}/zindi/Train_aligned_roads_x.csv
+targets:
+- w_m: 6.0
+- w_m: 2.0
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: vit_large_patch14_reg4_dinov2.lvd142m
+  in_scale: 2.0
+  center: dblock
+  drop_path: 0.2
+optim:
+  epochs: 40
+  batch_size: 12
+  lr: 0.0003
+  encoder_lr_mult: 0.25
+  layer_decay: 0.9
+  no_decay_1d: true
+  wd: 0.05
+  warmup_steps: 900
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights:
+    - 0.065
+    - 0.935
+    thr: 0.3965
+    upscale: 1

@@ -1,0 +1,41 @@
+# BCE only, no presence loss, 30% external tiles: 8,000 tiles drawn once by hard-kind weight (the full 37,921 would take 2+ h to upload).
+# Wave 3, fold 0.
+out_dir: ${HOTROAD_DATA}/runs/w3_x_bce_np_ext30ws_f0
+workers: 8
+data:
+  dir: ${HOTROAD_DATA}/zindi
+  folds: ${HOTROAD_DATA}/zindi/folds_spatial.csv
+  layout: ${HOTROAD_DATA}/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+  extra_frac: 0.3
+  extra:
+  - dir: ${HOTROAD_DATA}/external/_merged
+    csv: Train_wsub8k_roads.csv
+    layout: ${HOTROAD_DATA}/external/_merged/layout.csv
+    name: external
+targets:
+- w_m: 6.0
+- w_m: 2.0
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: convnext_tiny.fb_in22k_ft_in1k
+  in_scale: 1.0
+  center: dblock
+optim:
+  epochs: 30
+  batch_size: 16
+  lr: 0.0003
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights:
+    - 1.0
+    - 0.0
+    thr: 0.4
+    upscale: 1
+loss:
+  w_dice: 0.0
+  w_presence: 0.0

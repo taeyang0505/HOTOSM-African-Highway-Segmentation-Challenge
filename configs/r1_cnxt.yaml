@@ -1,0 +1,29 @@
+# First real-data run. Choices come from docs/STATUS.md:
+# - spatial 10x10-tile folds (the leaderboard split is spatial blocks)
+# - a 6 m band for connectivity (the organiser's own experiments) plus a 2 m core for position
+# - whole network fine-tuned, strong appearance augmentation, tile-presence head for gating
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/r1_cnxt_f0
+workers: 8
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+  - {w_m: 6.0}
+  - {w_m: 2.0}
+model:
+  encoder: convnext_tiny.fb_in22k_ft_in1k    # apache-2.0
+  in_scale: 1.0
+  center: dblock
+optim:
+  epochs: 30
+  batch_size: 16
+  lr: 3.0e-4
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights: [1.0, 0.0]
+    thr: 0.4
+    upscale: 1

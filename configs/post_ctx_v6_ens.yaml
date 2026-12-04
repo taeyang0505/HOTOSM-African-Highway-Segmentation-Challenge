@@ -1,0 +1,40 @@
+# post_ctx_v5_ens + the four best one-at-a-time moves on the sub09 fold-0 ensemble (junction_move 2.5, junction_near 4.5, merge 3.5, close 1.5).
+# post_ctx_v2 0.5973 -> post_ctx_v3 0.5998 -> this file 0.6010 on the r1 5-fold context OOF (4,943 test-like tiles, city-weighted). Saturated.
+channel_weights:
+- 0.065
+- 0.935
+upscale: 1
+thr: 0.3965
+thr_low: 0.0
+close_px: 1.5
+min_area_px: 4.0
+pad_px: 3
+spur_m: 3.5
+merge_px: 3.5
+min_len_m: 47.0628
+min_len_border_m: 0.0165
+bridge_m: 16.0
+bridge_angle: 25.7338
+bridge_prob: 0.0787
+border_px: 6.0
+dir_px: 6.0
+smooth_px: 4.0
+simplify_px: 0.5871
+gate_presence: 0.0969
+tile_min_len_m: 13.1167
+rescue_thr: 0.0
+rescue_channel_weights:
+- 1.0
+- 0.0
+rescue_min_len_m: 8.0
+rescue_keep: 1
+rescue_presence: 0.0
+junction_near_m: 4.5
+junction_far_m: 14.4798
+junction_move_m: 2.5
+city_shift_m:
+  stellenbosch:
+  - 0.0
+  - 0.62
+ndigits: 2
+max_vertices: 4096

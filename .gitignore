@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+*.pt
+*.pth
+*.npz
+*.zip
+data/
+runs/
+docs/figures/
+eda_out/
+.env
+*.key
+kaggle.json

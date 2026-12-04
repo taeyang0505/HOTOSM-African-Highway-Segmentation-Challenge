@@ -1,0 +1,44 @@
+# SAM 2 Hiera-B+ (w1/hiera_bp_t) + 30% of every epoch is external tiles drawn with hard-kind weights.
+# Wave 2 (data side), fold 0. Written by tools/make_w2_configs.py - edit there, not here.
+out_dir: ${HOTROAD_DATA}/runs/w2_hiera_ext30w_f0
+workers: 8
+data:
+  dir: ${HOTROAD_DATA}/zindi
+  folds: ${HOTROAD_DATA}/zindi/folds_spatial.csv
+  layout: ${HOTROAD_DATA}/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+  extra_frac: 0.3
+  extra:
+  - dir: ${HOTROAD_DATA}/external/_merged
+    csv: Train_weighted.csv
+    layout: ${HOTROAD_DATA}/external/_merged/layout.csv
+    name: external
+targets:
+- w_m: 6.0
+- w_m: 2.0
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: sam2_hiera_base_plus.fb_r896_2pt1
+  in_scale: 2.0
+  center: dblock
+  drop_path: 0.2
+optim:
+  epochs: 45
+  batch_size: 16
+  lr: 0.0003
+  encoder_lr_mult: 0.33
+  layer_decay: 0.9
+  no_decay_1d: true
+  wd: 0.05
+  warmup_steps: 700
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights:
+    - 1.0
+    - 0.0
+    thr: 0.4
+    upscale: 1

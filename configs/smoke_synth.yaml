@@ -1,0 +1,16 @@
+# End-to-end smoke test on the synthetic tiles from tools/make_synth.py (not a real experiment).
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/smoke
+workers: 4
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/synth
+  val_frac: 0.15
+model:
+  encoder: resnet34.a1_in1k
+optim:
+  epochs: 6
+  batch_size: 16
+  lr: 5.0e-4
+  warmup_steps: 20
+  ema: 0.98
+eval:
+  every: 2

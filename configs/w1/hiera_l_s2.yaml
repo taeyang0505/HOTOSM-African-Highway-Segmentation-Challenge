@@ -1,0 +1,30 @@
+# Differs from w1/base.yaml: encoder sam2_hiera_large.fb_r1024_2pt1 (SAM 2 image encoder, Apache-2.0), in_scale 2.0, lr 1.5e-4, batch 12.
+# Hypothesis: as hiera_bp_s2 with the large encoder.
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/w1_hiera_l_s2_f0
+workers: 8
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv
+  layout: /Users/hongtaeyang/대회_data/HOTOSM/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+  - {w_m: 6.0}
+  - {w_m: 2.0}
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: sam2_hiera_large.fb_r1024_2pt1    # apache-2.0 (facebook/sam2.1 weights)
+  in_scale: 2.0
+  center: dblock
+optim:
+  epochs: 30
+  batch_size: 12
+  lr: 1.5e-4
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights: [1.0, 0.0]
+    thr: 0.4
+    upscale: 1

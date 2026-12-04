@@ -1,0 +1,32 @@
+# Resolution test: r1m (ConvNeXt-tiny + mosaics) continued at 2x internal resolution (512 px).
+# Started from the r1m fold-0 weights (--resume) and trained for a few epochs only, to measure what
+# finer features are worth before spending Kaggle hours on a full high-resolution run.
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/r1m2x_cnxt_f0
+workers: 8
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv
+  layout: /Users/hongtaeyang/대회_data/HOTOSM/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+  - {w_m: 6.0}
+  - {w_m: 2.0}
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: convnext_tiny.fb_in22k_ft_in1k    # apache-2.0
+  in_scale: 2.0
+  center: dblock
+optim:
+  epochs: 6
+  batch_size: 8
+  lr: 1.5e-4
+  warmup_steps: 200
+eval:
+  every: 2
+  workers: 8
+  post:
+    channel_weights: [1.0, 0.0]
+    thr: 0.4
+    upscale: 1

@@ -1,0 +1,31 @@
+# Differs from w1/base.yaml: encoder convnext_small (with r2's settings for it: drop_path 0.2, lr 2.5e-4), in_scale stays 1.0.
+# Hypothesis: encoder capacity alone explains r2's gain over r1. Separates encoder size from scale (r2 changed both).
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/w1_small_f0
+workers: 8
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv
+  layout: /Users/hongtaeyang/대회_data/HOTOSM/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+  - {w_m: 6.0}
+  - {w_m: 2.0}
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: convnext_small.fb_in22k_ft_in1k   # apache-2.0 (Hugging Face model card, checked 2026-12-01)
+  in_scale: 1.0
+  center: dblock
+  drop_path: 0.2
+optim:
+  epochs: 30
+  batch_size: 16
+  lr: 2.5e-4
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights: [1.0, 0.0]
+    thr: 0.4
+    upscale: 1

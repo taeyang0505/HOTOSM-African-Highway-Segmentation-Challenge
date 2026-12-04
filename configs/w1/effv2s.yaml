@@ -1,0 +1,31 @@
+# Differs from w1/base.yaml: encoder tf_efficientnetv2_s (ImageNet-21k weights, drop_path 0.2) instead of ConvNeXt-tiny.
+# Hypothesis: a different family adds diversity, and its stride-2 feature map gives the decoder a finer skip connection than ConvNeXt's stride-4 stem.
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/w1_effv2s_f0
+workers: 8
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv
+  layout: /Users/hongtaeyang/대회_data/HOTOSM/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+  - {w_m: 6.0}
+  - {w_m: 2.0}
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: tf_efficientnetv2_s.in21k_ft_in1k    # apache-2.0 (listed in hotroad/model.py)
+  in_scale: 1.0
+  center: dblock
+  drop_path: 0.2
+optim:
+  epochs: 30
+  batch_size: 16
+  lr: 3.0e-4
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights: [1.0, 0.0]
+    thr: 0.4
+    upscale: 1

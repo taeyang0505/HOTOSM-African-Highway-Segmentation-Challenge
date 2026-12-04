@@ -1,0 +1,24 @@
+channel_weights:
+- 0.68
+- 0.32
+upscale: 1
+thr: 0.509
+thr_low: 0.0
+close_px: 0.0
+min_area_px: 4.0
+pad_px: 3
+spur_m: 3.4241
+merge_px: 2.5
+min_len_m: 12.0
+min_len_border_m: 0.9652
+bridge_m: 10.2316
+bridge_angle: 17.2632
+bridge_prob: 0.135
+border_px: 0.3167
+dir_px: 6.0
+smooth_px: 1.057
+simplify_px: 0.2524
+gate_presence: 0.3226
+tile_min_len_m: 0.0
+ndigits: 2
+max_vertices: 4096

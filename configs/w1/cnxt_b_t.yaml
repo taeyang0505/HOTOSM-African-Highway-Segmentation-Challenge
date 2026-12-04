@@ -1,0 +1,36 @@
+# ConvNeXt-base with the ConvNeXt fine-tuning recipe: layer decay 0.85, wd 0.05, drop path 0.3, 30 epochs.
+# Hypothesis: the encoder was judged with the ConvNeXt-tiny recipe; with the fine-tuning recipe of its own family (layer-wise lr decay, decoupled weight decay 0.05, longer schedule, larger input) it does better.
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/w1_cnxt_b_t_f0
+workers: 8
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv
+  layout: /Users/hongtaeyang/대회_data/HOTOSM/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+  - {w_m: 6.0}
+  - {w_m: 2.0}
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: convnext_base.fb_in22k_ft_in1k    # apache-2.0
+  in_scale: 1.0
+  center: dblock
+  drop_path: 0.3
+optim:
+  epochs: 30
+  batch_size: 16
+  lr: 3.0e-4
+  encoder_lr_mult: 0.5
+  layer_decay: 0.85
+  no_decay_1d: true
+  wd: 0.05
+  warmup_steps: 400
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights: [1.0, 0.0]
+    thr: 0.4
+    upscale: 1

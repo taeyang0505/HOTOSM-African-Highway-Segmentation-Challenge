@@ -1,0 +1,30 @@
+# Differs from w1/hiera_bp_s2.yaml: 60 epochs.
+# Hypothesis: the SAM 2 run was still improving at its last epoch (ConvNeXt plateaus at epoch 17): 30 epochs is not a fair budget for this encoder.
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/w1_hiera_bp_s2_e60_f0
+workers: 8
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv
+  layout: /Users/hongtaeyang/대회_data/HOTOSM/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+  - {w_m: 6.0}
+  - {w_m: 2.0}
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: sam2_hiera_base_plus.fb_r896_2pt1    # apache-2.0 (facebook/sam2.1 weights)
+  in_scale: 2.0
+  center: dblock
+optim:
+  epochs: 60
+  batch_size: 16
+  lr: 2.0e-4
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights: [1.0, 0.0]
+    thr: 0.4
+    upscale: 1

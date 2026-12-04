@@ -1,0 +1,33 @@
+# Differs from w1/align_field.yaml: the 4,548 test tiles join training with pseudo-labels = the lines of sub09 (ensemble r1x5 + r2x5 + SAM 2 + DINOv2,
+# context inference, post_ctx_v4); 18 epochs (ConvNeXt plateaus by epoch 17-20). Fully automatic; no human looked at or edited a test tile.
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/pl1_field_f0
+workers: 8
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv
+  layout: /Users/hongtaeyang/대회_data/HOTOSM/eda/layout.csv
+  train_labels: /Users/hongtaeyang/대회_data/HOTOSM/zindi/Train_aligned_field.csv
+  extra:                        # test tiles with pseudo-labels (Kaggle path: the kernel copies Test_pseudo.csv there)
+    - {dir: /tmp/hotroad/zindi, csv: Test_pseudo.csv, img_dir: images, name: pseudo, repeat: 1}
+  fold: 0
+  default_mpp: 0.2953
+targets:
+  - {w_m: 6.0}
+  - {w_m: 2.0}
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: convnext_tiny.fb_in22k_ft_in1k    # apache-2.0
+  in_scale: 1.0
+  center: dblock
+optim:
+  epochs: 18
+  batch_size: 16
+  lr: 3.0e-4
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights: [1.0, 0.0]
+    thr: 0.4
+    upscale: 1

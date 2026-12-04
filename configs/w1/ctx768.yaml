@@ -1,0 +1,33 @@
+# Differs from w1/base.yaml: 768-px training windows cut from 5x5-tile mosaics (size 768, mosaic_ring 2; 8 epochs, batch 6, lr 1.5e-4).
+# Hypothesis: even more surroundings (3x3 tiles of ground) help decide which paths OSM maps; scored with --window 2 and --window 3.
+# In-training validation still uses single 256-px tiles: judge this run by its context inference, not by best_val.json.
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/w1_ctx768_f0
+workers: 8
+size: 768
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv
+  layout: /Users/hongtaeyang/대회_data/HOTOSM/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+  - {w_m: 6.0}
+  - {w_m: 2.0}
+aug:
+  mosaic_prob: 1.0
+  mosaic_ring: 2
+model:
+  encoder: convnext_tiny.fb_in22k_ft_in1k    # apache-2.0
+  in_scale: 1.0
+  center: dblock
+optim:
+  epochs: 8
+  batch_size: 6
+  lr: 1.5e-4
+eval:
+  every: 2
+  workers: 8
+  post:
+    channel_weights: [1.0, 0.0]
+    thr: 0.4
+    upscale: 1

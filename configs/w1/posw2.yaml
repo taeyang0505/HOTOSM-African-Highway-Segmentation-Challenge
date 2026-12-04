@@ -1,0 +1,32 @@
+# Differs from w1/base.yaml: positive pixels weighted 2x in the BCE term (pos_weight 2.0).
+# Hypothesis: recall is the weak side everywhere (line F1 0.61/0.56, TOPO 0.81/0.49); pushing weak-signal roads up helps more than it costs.
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/w1_posw2_f0
+workers: 8
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv
+  layout: /Users/hongtaeyang/대회_data/HOTOSM/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+  - {w_m: 6.0}
+  - {w_m: 2.0}
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: convnext_tiny.fb_in22k_ft_in1k    # apache-2.0
+  in_scale: 1.0
+  center: dblock
+loss:
+  pos_weight: 2.0
+optim:
+  epochs: 30
+  batch_size: 16
+  lr: 3.0e-4
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights: [1.0, 0.0]
+    thr: 0.4
+    upscale: 1

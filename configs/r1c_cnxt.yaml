@@ -1,0 +1,34 @@
+# Context-native training: 512-px windows (2x2 tiles of ground) cut from 5x5-tile mosaics, so the network
+# learns with the surroundings it gets at context inference (tools/infer_stitch.py --window 2).
+# Fewer epochs because every sample covers four times the area. Validation inside training still uses
+# single 256-px tiles (a mismatched proxy), so judge this run by its context inference, not by best_val.json.
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/r1c_cnxt_f0
+workers: 8
+size: 512
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv
+  layout: /Users/hongtaeyang/대회_data/HOTOSM/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+  - {w_m: 6.0}
+  - {w_m: 2.0}
+aug:
+  mosaic_prob: 1.0
+  mosaic_ring: 2
+model:
+  encoder: convnext_tiny.fb_in22k_ft_in1k    # apache-2.0
+  in_scale: 1.0
+  center: dblock
+optim:
+  epochs: 14
+  batch_size: 8
+  lr: 2.0e-4
+eval:
+  every: 2
+  workers: 8
+  post:
+    channel_weights: [1.0, 0.0]
+    thr: 0.4
+    upscale: 1

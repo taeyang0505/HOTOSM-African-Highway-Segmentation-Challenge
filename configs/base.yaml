@@ -1,0 +1,25 @@
+# Baseline for the real data. Paths point outside ~/Desktop on purpose: Desktop is synced to
+# iCloud with "Optimise Mac Storage", which uploads and evicts large files.
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/base_cnxt_f0
+workers: 6
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv   # tools/eda_layout.py + tools/make_spatial_folds.py
+  fold: 0
+# zoom-19 tiles are 0.25-0.30 m/px: 3 m ~ 10-12 px (robust band), 1.5 m ~ 5-6 px (sharp core)
+targets:
+  - {w_m: 3.0, min_px: 4}
+  - {w_m: 1.5, min_px: 3}
+model:
+  encoder: convnext_tiny.fb_in22k_ft_in1k    # apache-2.0
+  in_scale: 1.0
+  center: dblock
+optim:
+  epochs: 40
+  batch_size: 16
+  lr: 3.0e-4
+eval:
+  every: 2
+  workers: 6
+  post:
+    channel_weights: [1.0, 1.0]

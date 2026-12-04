@@ -1,0 +1,38 @@
+# Wave 1: one change each against configs/w1/base.yaml (= r1m_cnxt), all on fold 0, in priority order.
+#
+#   python pod/queue.py pod/wave1.yaml --dry-run
+#   python pod/queue.py pod/wave1.yaml                 (pod/remote.sh start pod/wave1.yaml from the Mac)
+#
+# est_min: minutes on one RTX 4090 with 8 data-loader workers, training + validation inference + scoring.
+#   Basis: Kaggle GPU logs (r1 tiny 256 px: 121 s/epoch, r2 small 384 px: 227 s/epoch, 5,796 samples/epoch)
+#   give 67 s/epoch of fixed overhead + 2.57 s per GFLOP of forward pass; a 4090 is taken as 5x that GPU rate.
+#   Data loading measured on the Mac (one core): 15 ms per 256-px mosaic sample, 37 ms at 512 px, 50 ms at 768 px,
+#   taken as 1.7x slower per pod vCPU. With 8 workers the 256-px ConvNeXt-tiny jobs are loader-bound (~19 s/epoch).
+#   pod/selfcheck.py measures both rates on the pod and prints the factor to scale these numbers by.
+# heavy: needs a GPU to itself even with --per-gpu 2 (memory or already GPU-bound).
+# dup_kaggle: the Kaggle kernel hotroad-abl1 trains the same config (4 loader workers, fp16) - skip with
+#   --skip-dups, or while the queue runs: echo NAME >> /workspace/hotosm/runs/pod_skip.txt
+# Jobs appended to this file while the queue runs are picked up (after pod/sync.sh code).
+prefix: w1_
+defaults:
+  fold: 0
+  ctx_windows: [2]
+jobs:
+  - {name: base,         cfg: configs/w1/base.yaml,         est_min: 17, note: "reference (r1m as is)"}
+  - {name: ctx512,       cfg: configs/w1/ctx512.yaml,       est_min: 18, heavy: true, note: "512-px context-native training"}
+  - {name: align_narrow, cfg: configs/w1/align_narrow.yaml, est_min: 17, note: "aligned labels + 4.0/1.2 m bands (compare with align)"}
+  - {name: s15,          cfg: configs/w1/s15.yaml,          est_min: 18, note: "tiny encoder at 1.5x internal resolution"}
+  - {name: small,        cfg: configs/w1/small.yaml,        est_min: 18, note: "convnext_small at 1.0x"}
+  - {name: cbase,        cfg: configs/w1/cbase.yaml,        est_min: 22, heavy: true, note: "convnext_base in22k"}
+  - {name: cldice,       cfg: configs/w1/cldice.yaml,       est_min: 18, note: "soft-clDice 0.3 on the wide band"}
+  - {name: posw2,        cfg: configs/w1/posw2.yaml,        est_min: 17, note: "pos_weight 2.0"}
+  - {name: base_seed2,   cfg: configs/w1/base_seed2.yaml,   est_min: 17, note: "seed 43: run-to-run noise"}
+  - {name: ctx768,       cfg: configs/w1/ctx768.yaml,       est_min: 24, heavy: true, ctx_windows: [2, 3], retry_batch_size: 4, note: "768-px context-native training"}
+  - {name: effv2s,       cfg: configs/w1/effv2s.yaml,       est_min: 18, note: "tf_efficientnetv2_s encoder"}
+  - {name: wide_dec,     cfg: configs/w1/wide_dec.yaml,     est_min: 18, note: "wider decoder"}
+  - {name: s20,          cfg: configs/w1/s20.yaml,          est_min: 25, heavy: true, retry_batch_size: 8, note: "tiny encoder at 2.0x internal resolution, from scratch"}
+  - {name: clarge,       cfg: configs/w1/clarge.yaml,       est_min: 36, heavy: true, retry_batch_size: 8, note: "convnext_large in22k"}
+  - {name: long,         cfg: configs/w1/long.yaml,         est_min: 28, note: "60 epochs"}
+  - {name: align,        cfg: configs/w1/align.yaml,        est_min: 17, dup_kaggle: r1ma_cnxt, note: "aligned training labels"}
+  - {name: light,        cfg: configs/w1/light.yaml,        est_min: 16, dup_kaggle: r1ml_cnxt, note: "light augmentation"}
+  - {name: align_light,  cfg: configs/w1/align_light.yaml,  est_min: 16, dup_kaggle: r1mal_cnxt, note: "aligned labels + light augmentation"}

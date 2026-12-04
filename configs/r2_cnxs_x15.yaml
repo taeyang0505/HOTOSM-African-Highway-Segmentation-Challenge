@@ -1,0 +1,27 @@
+# Larger variant of r1: ConvNeXt-small and 1.5x internal resolution (384 px). Meant for a Kaggle GPU.
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/r2_cnxs_x15_f0
+workers: 8
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+  - {w_m: 6.0}
+  - {w_m: 2.0}
+model:
+  encoder: convnext_small.fb_in22k_ft_in1k   # apache-2.0 (Hugging Face model card, checked 2026-12-01)
+  in_scale: 1.5
+  center: dblock
+  drop_path: 0.2
+optim:
+  epochs: 30
+  batch_size: 16
+  lr: 2.5e-4
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights: [1.0, 0.0]
+    thr: 0.4
+    upscale: 1

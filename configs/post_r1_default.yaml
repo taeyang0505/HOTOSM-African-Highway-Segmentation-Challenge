@@ -1,0 +1,3 @@
+channel_weights: [1.0, 0.0]
+thr: 0.4
+upscale: 1

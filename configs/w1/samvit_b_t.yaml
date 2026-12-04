@@ -1,0 +1,36 @@
+# SAM ViT-B with a ViT fine-tuning recipe: 2x input, head lr 3e-4, encoder 1e-4 with layer decay 0.8, wd 0.05, 45 epochs, batch 12.
+# Hypothesis: the encoder was judged with the ConvNeXt-tiny recipe; with the fine-tuning recipe of its own family (layer-wise lr decay, decoupled weight decay 0.05, longer schedule, larger input) it does better.
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/w1_samvit_b_t_f0
+workers: 8
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv
+  layout: /Users/hongtaeyang/대회_data/HOTOSM/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+  - {w_m: 6.0}
+  - {w_m: 2.0}
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: samvit_base_patch16.sa1b    # apache-2.0
+  in_scale: 2.0
+  center: dblock
+  drop_path: 0.1
+optim:
+  epochs: 45
+  batch_size: 12
+  lr: 3.0e-4
+  encoder_lr_mult: 0.33
+  layer_decay: 0.8
+  no_decay_1d: true
+  wd: 0.05
+  warmup_steps: 900
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights: [1.0, 0.0]
+    thr: 0.4
+    upscale: 1

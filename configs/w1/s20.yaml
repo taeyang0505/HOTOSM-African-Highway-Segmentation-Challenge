@@ -1,0 +1,30 @@
+# Differs from w1/base.yaml: in_scale 2.0 (512 px inside the network), trained from the ImageNet weights for the full 30 epochs.
+# Hypothesis: as w1/s15.yaml, further. The earlier 2x test was a 6-epoch fine-tune of a 1x model and is not conclusive.
+out_dir: /Users/hongtaeyang/대회_data/HOTOSM/runs/w1_s20_f0
+workers: 8
+data:
+  dir: /Users/hongtaeyang/대회_data/HOTOSM/zindi
+  folds: /Users/hongtaeyang/대회_data/HOTOSM/zindi/folds_spatial.csv
+  layout: /Users/hongtaeyang/대회_data/HOTOSM/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+targets:
+  - {w_m: 6.0}
+  - {w_m: 2.0}
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: convnext_tiny.fb_in22k_ft_in1k    # apache-2.0
+  in_scale: 2.0
+  center: dblock
+optim:
+  epochs: 30
+  batch_size: 16
+  lr: 3.0e-4
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights: [1.0, 0.0]
+    thr: 0.4
+    upscale: 1
