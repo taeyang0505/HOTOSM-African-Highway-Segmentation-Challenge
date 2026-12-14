@@ -203,6 +203,13 @@ def main() -> None:
         refined = {r["ID"]: parse_lines(r.get("geometry"), d["origin"]) for r in read_rows(d["train_labels"], ("ID",))}
         train_rows = [{**r, "lines": refined[r["id"]]} if r["id"] in refined else r for r in train_rows]
         print(f"training labels from {d['train_labels']} for {sum(1 for r in train_rows if r['id'] in refined)} tiles")
+    ign_csv = (cfg.get("aux") or {}).get("ignore_csv")
+    if ign_csv:
+        # roads the out-of-fold model draws where the label has none (tools/find_unlabelled_roads.py), training tiles only
+        from .io import parse_lines, read_rows
+        ign = {r["ID"]: parse_lines(r.get("geometry"), d["origin"]) for r in read_rows(ign_csv, ("ID",))}
+        train_rows = [{**r, "ign_lines": ign.get(r["id"], [])} for r in train_rows]
+        print(f"unlabelled-road zones from {ign_csv} for {sum(1 for r in train_rows if r['ign_lines'])} tiles")
     use_mosaic = bool(d.get("layout")) and float((cfg.get("aug") or {}).get("mosaic_prob", 0.0)) > 0
     layout = {}
     if use_mosaic:
@@ -233,7 +240,8 @@ def main() -> None:
     o = cfg["optim"]
     gen = torch.Generator()
     gen.manual_seed(cfg["seed"])
-    train_ds = RoadDataset(train_rows, cfg["targets"], cfg["size"], train=True, aug=cfg["aug"], mosaic=mosaic)
+    train_ds = RoadDataset(train_rows, cfg["targets"], cfg["size"], train=True, aug=cfg["aug"], mosaic=mosaic,
+                           aux=cfg.get("aux"))
     workers = int(cfg["workers"])
     sampler = None
     if ext_rows:
@@ -248,7 +256,8 @@ def main() -> None:
         val_loader = DataLoader(RoadDataset(val_rows, cfg["targets"], train=False), batch_size=o["batch_size"] * 2,
                                 shuffle=False, num_workers=min(workers, 4))
 
-    model = build_model({**cfg["model"], "out_channels": len(cfg["targets"])}).to(device)
+    model = build_model({**cfg["model"], "out_channels": len(cfg["targets"]),
+                         "orient_bins": int((cfg.get("aux") or {}).get("orient_bins", 0))}).to(device)
     if args.resume:
         state = torch.load(args.resume, map_location="cpu", weights_only=False)
         missing, unexpected = model.load_state_dict(state.get("model", state), strict=False)

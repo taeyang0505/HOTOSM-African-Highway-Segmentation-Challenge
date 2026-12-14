@@ -1,0 +1,34 @@
+# final: w3/x_alrx on ALL training tiles (fold -1, last.pt) - Kaggle retrain for the final submission
+# Control recipe on the road-aligned labels with continuous fold seams (Train_aligned_roads_x.csv).
+# Wave 3 (graded probabilities / verified suggestions), fold 0. Written 2026-12-02; judge with a threshold sweep (pod/w3_job.sh), not one threshold.
+out_dir: ${HOTROAD_DATA}/runs/final_x_alrx_all
+workers: 8
+data:
+  dir: ${HOTROAD_DATA}/zindi
+  folds: ${HOTROAD_DATA}/zindi/folds_spatial.csv
+  layout: ${HOTROAD_DATA}/eda/layout.csv
+  fold: -1
+  default_mpp: 0.2953
+  train_labels: ${HOTROAD_DATA}/zindi/Train_aligned_roads_x.csv
+targets:
+- w_m: 6.0
+- w_m: 2.0
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: convnext_tiny.fb_in22k_ft_in1k
+  in_scale: 1.0
+  center: dblock
+optim:
+  epochs: 30
+  batch_size: 16
+  lr: 0.0003
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights:
+    - 1.0
+    - 0.0
+    thr: 0.4
+    upscale: 1

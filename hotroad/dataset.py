@@ -11,7 +11,7 @@ from torch.utils.data import Dataset
 
 from .augment import apply_affine, cutout, occlude_roads, photometric, random_affine, warp_image
 from .io import imread_rgb, parse_lines, read_rows, to_float
-from .raster import band_targets, half_widths_px, junction_target
+from .raster import band_targets, half_width_px, half_widths_px, junction_target, orientation_target
 
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
@@ -91,6 +91,19 @@ class Neighbourhood:
             self._cache.move_to_end(tile)
         return img
 
+    def lines_of(self, tile: str, key: str) -> List[np.ndarray]:
+        """Lines stored under `key` of the tile and its neighbours, in mosaic pixels (same placement as build)."""
+        comp, x0, y0 = self.pos[tile]
+        n, size, out = 2 * self.ring + 1, self.size, []
+        for j in range(n):
+            for i in range(n):
+                other = self.at.get((comp, x0 + i - self.ring, y0 + j - self.ring))
+                if other is None:
+                    continue
+                shift = np.array([i * size, j * size], dtype=np.float64)
+                out.extend(np.asarray(ln, dtype=np.float64) + shift for ln in self.rows[other].get(key) or [])
+        return out
+
     def build(self, tile: str):
         """Returns (image (S, S, 3) uint8, lines in mosaic pixels, valid (S, S) uint8), S = (2*ring+1)*size."""
         comp, x0, y0 = self.pos[tile]
@@ -154,7 +167,7 @@ def target_channels(lines, h: int, w: int, specs: Sequence[dict], mpp: float, ss
 class RoadDataset(Dataset):
     def __init__(self, rows: Sequence[dict], targets: Sequence[dict], size: int = 256,
                  train: bool = False, aug: Optional[dict] = None, raster_ss: int = 4,
-                 mosaic: Optional[Neighbourhood] = None):
+                 mosaic: Optional[Neighbourhood] = None, aux: Optional[dict] = None):
         self.rows = list(rows)
         self.targets = list(targets)
         self.size = int(size)
@@ -162,6 +175,11 @@ class RoadDataset(Dataset):
         self.aug = {**DEFAULT_AUG, **(aug or {})}
         self.raster_ss = raster_ss
         self.mosaic = mosaic
+        # optional auxiliary targets (training only):
+        #   orient_bins > 0: orientation class map around the roads (`orient_w_m` wide), see raster.orientation_target
+        #   tol_m > 0: a zone `tol_m` beyond the narrow band (target channel `tol_channel`) where predicted road is not
+        #              punished - the OSM lines sit ~1.2 m beside the road, road by road (RoadLoss uses batch["tol"])
+        self.aux = dict(aux or {})
 
     def __len__(self) -> int:
         return len(self.rows)
@@ -171,6 +189,7 @@ class RoadDataset(Dataset):
         img = imread_rgb(row["image"])
         h, w = img.shape[:2]
         lines = row.get("lines") or []
+        ign = row.get("ign_lines") or []
         mpp = float(row["mpp"])
         if self.train:
             # torch seeds every DataLoader worker from the loader's generator, so this
@@ -182,11 +201,14 @@ class RoadDataset(Dataset):
             if (self.mosaic is not None and a["mosaic_prob"] > 0 and self.mosaic.has(row["id"])
                     and rng.random() < a["mosaic_prob"]):
                 img, lines, src_valid = self.mosaic.build(row["id"])
+                if ign or self.aux.get("ignore_csv"):
+                    ign = self.mosaic.lines_of(row["id"], "ign_lines")
                 h, w = img.shape[:2]
                 box = self.mosaic.centre_box
             mat, zoom = random_affine(rng, (h, w), (self.size, self.size), rotate, tuple(a["scale"]), a["flip"], box)
             img, valid = warp_image(img, mat, (self.size, self.size), src_valid)
             lines = apply_affine(lines, mat)
+            ign = apply_affine(ign, mat) if ign else []
             mpp = mpp / zoom
             if a["occlude_prob"] > 0 and lines and rng.random() < a["occlude_prob"]:
                 img = occlude_roads(rng, img, lines, int(a["occlude_n"]), valid=valid)
@@ -199,7 +221,28 @@ class RoadDataset(Dataset):
             valid = np.ones((h, w), dtype=np.uint8)
         y = target_channels(lines, h, w, self.targets, mpp, self.raster_ss)
         y *= valid[None]
-        return {"x": torch.from_numpy(normalise(img)),
+        extra: Dict[str, object] = {}
+        bins = int(self.aux.get("orient_bins", 0))
+        if bins > 0:
+            hw = half_width_px({"w_m": float(self.aux.get("orient_w_m", 6.0))}, mpp)
+            o = orientation_target(lines, h, w, hw, bins)
+            o[valid == 0] = -1
+            extra["orient"] = torch.from_numpy(o)
+        tol_m = float(self.aux.get("tol_m", 0.0))
+        if tol_m > 0:
+            k = int(self.aux.get("tol_channel", 1))
+            spec = dict(self.targets[k])
+            spec["w_m"] = float(spec.get("w_m", 2.0)) + 2.0 * tol_m
+            zone = band_targets(lines, h, w, [half_width_px(spec, mpp)], ss=self.raster_ss)[0] * valid
+            extra["tol"] = torch.from_numpy(zone[None].astype(np.float32))
+        ign_w = float(self.aux.get("ignore_w_m", 0.0))
+        if self.train and ign_w > 0:
+            if ign:
+                z = band_targets(ign, h, w, [half_width_px({"w_m": ign_w}, mpp)], ss=self.raster_ss)[0] * valid
+            else:
+                z = np.zeros((h, w), dtype=np.float32)
+            extra["ign"] = torch.from_numpy(z[None].astype(np.float32))
+        return {**extra, "x": torch.from_numpy(normalise(img)),
                 "y": torch.from_numpy(y),
                 "valid": torch.from_numpy(valid[None].astype(np.float32)),
                 "has_road": torch.tensor(float(y[0].max() > 0.5)),

@@ -94,7 +94,7 @@ class RoadNet(nn.Module):
     def __init__(self, encoder: str = "convnext_tiny.fb_in22k_ft_in1k", pretrained: bool = True,
                  out_channels: int = 2, dec_channels: Sequence[int] = (256, 128, 64, 48, 32),
                  in_scale: float = 1.0, center: str = "dblock", drop_path: float = 0.1,
-                 presence: bool = True, stem_channels: int = 24):
+                 presence: bool = True, stem_channels: int = 24, orient_bins: int = 0):
         super().__init__()
         self.in_scale = float(in_scale)
         self.patch = 0                                       # > 0: plain ViT with this patch size
@@ -120,6 +120,8 @@ class RoadNet(nn.Module):
         self.stem = nn.Sequential(ConvBNAct(3, stem_channels), ConvBNAct(stem_channels, stem_channels))
         self.fuse = nn.Sequential(ConvBNAct(last + stem_channels, last), ConvBNAct(last, last))
         self.head = nn.Conv2d(last, out_channels, 1)
+        # auxiliary orientation classifier (training signal only; inference reads "logits" alone)
+        self.orient = nn.Conv2d(last, int(orient_bins), 1) if int(orient_bins) > 0 else None
         self.presence = None
         if presence:
             self.presence = nn.Sequential(nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Dropout(0.2),
@@ -155,6 +157,8 @@ class RoadNet(nn.Module):
         y = F.interpolate(y, size=full, mode="bilinear", align_corners=False)[..., :height, :width]
         y = self.fuse(torch.cat([y, self.stem(x)], dim=1))
         out["logits"] = self.head(y)
+        if self.orient is not None and self.training:
+            out["orient"] = self.orient(y)
         return out
 
 
