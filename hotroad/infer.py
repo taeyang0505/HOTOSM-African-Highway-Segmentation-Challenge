@@ -80,7 +80,8 @@ def predict_loader(model, loader: DataLoader, device, tta: str = "none", agg: st
 def load_checkpoint(path, device) -> Tuple[torch.nn.Module, dict]:
     ckpt = torch.load(path, map_location="cpu", weights_only=False)
     cfg = ckpt["cfg"]
-    model = build_model({**cfg["model"], "pretrained": False, "out_channels": len(cfg["targets"])})
+    model = build_model({**cfg["model"], "pretrained": False, "out_channels": len(cfg["targets"]),
+                         "orient_bins": int((cfg.get("aux") or {}).get("orient_bins", 0))})
     model.load_state_dict(ckpt["model"])
     return model.to(device).eval(), cfg
 

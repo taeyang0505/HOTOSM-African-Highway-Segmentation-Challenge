@@ -1,0 +1,52 @@
+# w6 ablation (orientation head only, no tolerance zone): SAM 2 Hiera-B+ on road-aligned labels (= w3/hiera_alrx) + two training-only changes aimed at missed roads / connectivity:
+#   aux.orient_bins: orientation classifier head (18 classes of 10 degrees, 6 m around roads), Batra et al. CVPR 2019
+#   aux.tol_m: label-position tolerance - background within 1 m beyond the 2 m band is not punished in channel 1
+# Inference, caches and post-processing are unchanged (the head is used in training only).
+out_dir: ${HOTROAD_DATA}/runs/w6_hiera_orient_f0
+workers: 8
+data:
+  dir: ${HOTROAD_DATA}/zindi
+  folds: ${HOTROAD_DATA}/zindi/folds_spatial.csv
+  layout: ${HOTROAD_DATA}/eda/layout.csv
+  fold: 0
+  default_mpp: 0.2953
+  train_labels: ${HOTROAD_DATA}/zindi/Train_aligned_roads_x.csv
+targets:
+- w_m: 6.0
+- w_m: 2.0
+aug:
+  mosaic_prob: 1.0
+model:
+  encoder: sam2_hiera_base_plus.fb_r896_2pt1
+  in_scale: 2.0
+  center: dblock
+  drop_path: 0.2
+optim:
+  epochs: 45
+  batch_size: 16
+  lr: 0.0003
+  encoder_lr_mult: 0.33
+  layer_decay: 0.9
+  no_decay_1d: true
+  wd: 0.05
+  warmup_steps: 700
+eval:
+  every: 3
+  workers: 8
+  post:
+    channel_weights:
+    - 1.0
+    - 0.0
+    thr: 0.4
+    upscale: 1
+aux:
+  orient_bins: 18
+  orient_w_m: 6.0
+  tol_m: 0.0
+  tol_channel: 1
+loss:
+  w_bce: 1.0
+  w_dice: 1.0
+  w_presence: 0.2
+  w_orient: 0.2
+  tol_channel: 1

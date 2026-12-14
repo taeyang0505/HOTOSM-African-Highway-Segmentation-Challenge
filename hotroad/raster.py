@@ -156,3 +156,31 @@ def junction_target(lines: Sequence[np.ndarray], h: int, w: int, radius_px: floa
     if ss > 1:
         canvas = cv2.resize(canvas, (w, h), interpolation=cv2.INTER_AREA)
     return canvas.astype(np.float32) / 255.0
+
+
+# ----------------------------------------------------------------------------
+# orientation (auxiliary target, Batra et al., "Improved Road Connectivity by Joint Learning of Orientation and
+# Segmentation", CVPR 2019)
+# ----------------------------------------------------------------------------
+def orientation_target(lines: Sequence[np.ndarray], h: int, w: int, half_width_px: float, bins: int) -> np.ndarray:
+    """(h, w) int64 orientation class of the nearest road segment, -1 away from roads.
+
+    Roads are undirected, so the angle is folded into [0, 180) degrees and cut into `bins` classes. Every segment
+    is drawn as a thick line carrying its own class; where two roads overlap (junctions) the later one wins, which
+    only blurs a few pixels at crossings."""
+    canvas = np.zeros((h, w), dtype=np.int32)                      # 0 = no road, k + 1 = class k
+    thick = max(1, int(round(2.0 * half_width_px)))
+    for ln in lines:
+        ln = np.asarray(ln, dtype=np.float64)
+        if ln.ndim != 2 or len(ln) < 2:
+            continue
+        for a, b in zip(ln[:-1], ln[1:]):
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            if dx * dx + dy * dy < 1e-6:
+                continue
+            ang = np.degrees(np.arctan2(dy, dx)) % 180.0
+            k = int(ang / (180.0 / bins)) % bins
+            pa = tuple(int(v) for v in np.round((a - 0.5) * _ONE))
+            pb = tuple(int(v) for v in np.round((b - 0.5) * _ONE))
+            cv2.line(canvas, pa, pb, int(k + 1), thick, cv2.LINE_8, _SHIFT)
+    return canvas.astype(np.int64) - 1

@@ -9,6 +9,9 @@ and the test tiles with 8-view TTA, and leaves the results in /kaggle/working/ru
 MODE lean: context caches of the validation fold and the test tiles instead of the plain TTA caches.
 MODE val:  context cache of the validation fold only, scored in the kernel (tools/lb_estimate.py, profile lb,
            configs/post_ctx_v4.yaml) - the leaderboard-style number appears in the kernel log.
+MODE final: all-data run (fold -1, last.pt): context cache of the test tiles plus a tile-only 8-view TTA cache
+           (test_probs.npz) for the non-context submission. Used for configs/final/* and w6/hiera_orient_all:
+    python kaggle/build_kernel.py --slug hotroad-final-hiera-alrx-all --jobs final/hiera_alrx_all.yaml:-1:45:final
 The kernel is private and only reads the private dataset hongtaeyang/hotosm-road-tiles, plus
 hongtaeyang/hotosm-ext-v1 (external tiles, tools/external_merge.py) when a config mixes them in:
     python kaggle/build_kernel.py --slug hotroad-w2-ext30 --jobs w2/x_ext30.yaml:0:30:val
@@ -25,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.environ.get("HOTOSM_DATA", Path.home() / "대회_data" / "HOTOSM"))
-OWNER = "hongtaeyang"
+OWNER = os.environ.get("HOTOSM_KAGGLE_OWNER", "hongtaeyang")   # Kaggle account that owns the private datasets
 DATASET = f"{OWNER}/hotosm-road-tiles"
 DATASET_EXT = f"{OWNER}/hotosm-ext-v1"            # external tiles (tools/external_merge.py), zipped
 # refined training labels a config may name (data.train_labels); longest names first. Train_aligned_roads(_x) were missing
@@ -86,6 +89,10 @@ if count != 11794 and not DRY:
 hd = f"{TEMP}/hd"
 os.makedirs(f"{hd}/external", exist_ok=True)
 os.environ["HOTROAD_DATA"] = hd
+if os.path.exists(f"{code}/Train_unlabelled_roads.csv"):     # aux.ignore_csv of w7 configs (tools/find_unlabelled_roads.py)
+    os.makedirs(f"{hd}/zindi", exist_ok=True)
+    shutil.copy(f"{code}/Train_unlabelled_roads.csv", f"{hd}/zindi/Train_unlabelled_roads.csv")
+    print("unlabelled-road zones copied")
 ext_root = None
 if EXT:
     hits = [h for h in glob.glob(f"{INPUT}/**/Train_style.csv", recursive=True) if EXT_SLUG in h]
@@ -121,7 +128,7 @@ failed = []
 for job in JOBS:
     cfg, fold, epochs = job[:3]
     mode = job[3] if len(job) > 3 else ""
-    lean = mode in ("lean", "val")                      # no plain TTA caches; context caches instead (val: validation fold only)
+    lean = mode in ("lean", "val", "final")             # no plain TTA caches; context caches instead (val: validation fold only)
     name = f"{os.path.basename(cfg).split('.')[0]}_f{fold}"
     out = f"{WORK}/runs/{name}"
     t0 = time.time()
@@ -136,10 +143,15 @@ for job in JOBS:
         todo = [("Train.csv", "val_ctx_best", ["--folds", folds, "--fold", str(fold)])] if fold >= 0 else []
         if mode == "lean" or fold < 0:
             todo.append(("Test.csv", "test_ctx_best", []))
+        win = (["--window", "1", "--stride", "64", "--keep", "64", "--tta", "flip", "--batch-size", "32"]
+               if ("vit_" in text and "size: 512" not in text) else
+               ["--window", "2", "--keep", "64", "--tta", "flip", "--batch-size", "8"])   # plain ViTs: 256-px windows (as pod/w5_job.sh)
         for csv_name, tag, sel in todo:
             rc = rc or run([sys.executable, f"{code}/tools/infer_stitch.py", "--ckpt", ckpt, "--data-dir", data,
-                            "--csv", csv_name, "--layout", layout] + sel + ["--window", "2", "--keep", "64",
-                            "--tta", "flip", "--batch-size", "8", "--out", f"{out}/{tag}.npz"])
+                            "--csv", csv_name, "--layout", layout] + sel + win + ["--out", f"{out}/{tag}.npz"])
+    if rc == 0 and mode == "final":                                   # tile-only test probabilities for the non-context submission
+        rc = run([sys.executable, f"{code}/tools/infer.py", "--ckpt", ckpt, "--data-dir", data,
+                  "--csv", "Test.csv", "--out", f"{out}/test_probs.npz", "--tta", "d4", "--workers", "4"])
     if rc == 0 and mode == "val" and fold >= 0:                       # leaderboard-style score of the validation fold, in the log
         print(f"SCORE {name} (interior + city mix row is the estimate):", flush=True)
         run([sys.executable, f"{code}/tools/lb_estimate.py", "--probs", f"{out}/val_ctx_best.npz", "--post",
@@ -178,7 +190,7 @@ def bundle(texts=()) -> str:
                     zf.write(path, path.relative_to(ROOT).as_posix())
         zf.write(DATA / "zindi" / "folds_spatial.csv", "folds_spatial.csv")
         zf.write(DATA / "eda" / "layout.csv", "layout.csv")
-        for extra_csv in LABEL_FILES + ("Test_pseudo.csv",):
+        for extra_csv in LABEL_FILES + ("Test_pseudo.csv", "Train_unlabelled_roads.csv"):
             if (DATA / "zindi" / extra_csv).is_file() and any(extra_csv in t for t in texts):
                 zf.write(DATA / "zindi" / extra_csv, extra_csv)
     return base64.b64encode(buf.getvalue()).decode()
@@ -187,7 +199,7 @@ def bundle(texts=()) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--slug", required=True)
-    ap.add_argument("--jobs", nargs="+", required=True, help="CONFIG:FOLD:EPOCHS[:lean]")
+    ap.add_argument("--jobs", nargs="+", required=True, help="CONFIG:FOLD:EPOCHS[:lean|val|final]")
     ap.add_argument("--out")
     args = ap.parse_args()
     jobs = []
@@ -205,7 +217,7 @@ def main() -> None:
     script = f'CODE_B64 = "{code}"\n' + RUNNER.replace("__JOBS__", repr(jobs)).replace("__EXT__", repr(ext))
     (out / "run.py").write_text(script, encoding="utf-8")
     meta = {"id": f"{OWNER}/{args.slug}", "title": args.slug, "code_file": "run.py", "language": "python",
-            "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True,
+            "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True, "machine_shape": "NvidiaTeslaT4",
             "dataset_sources": [DATASET] + ([DATASET_EXT] if ext else []), "competition_sources": [], "kernel_sources": []}
     (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print(f"{out}: run.py {len(script) / 1024:.0f} KB, jobs {jobs}, external tiles {'on' if ext else 'off'}")
